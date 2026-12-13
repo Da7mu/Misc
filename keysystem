@@ -5,6 +5,7 @@ local CFG = {
     GetKeyLink = "https://jnkie.com/get-key/getlunaris",
     SdkLink = "https://jnkie.com/sdk/library.lua",
     KeyCopied = "Key link copied. Paste it into your browser to get your key.",
+    Footer = "Protected by Jnkie",
 
     Shop = {
         Enabled = true,
@@ -15,22 +16,41 @@ local CFG = {
         Store = "Lunaris Store",
         Link = "https://getlunaris.mysellauth.com/",
         Copied = "Store link copied. Paste it into your browser to buy a premium key."
+    },
+
+    Discord = {
+        Text = "Join the Discord Server!",
+        Icon = 80118200016581,
+        Link = "https://discord.com/invite/4ZVm6WqSZ7",
+        Copied = "Discord invite copied. Paste it into your browser to join."
     }
 }
 
 local G = (typeof(getgenv) == "function") and getgenv() or nil
+
 local Theme = {
-    Background = Color3.fromRGB(26, 28, 36),
-    Tab = Color3.fromRGB(20, 22, 29),
-    Outline = Color3.fromRGB(74, 80, 100),
-    Inline = Color3.fromRGB(34, 37, 47),
-    Text = Color3.fromRGB(255, 255, 255),
-    InactiveText = Color3.fromRGB(112, 118, 138),
+    Background = Color3.fromRGB(20, 21, 24),
+    Outline = Color3.fromRGB(30, 31, 38),
+    Divider = Color3.fromRGB(27, 28, 32),
+    InfoBar = Color3.fromRGB(29, 30, 34),
+    SectionOutline = Color3.fromRGB(32, 33, 38),
+    Section = Color3.fromRGB(28, 29, 33),
+    SectionHeader = Color3.fromRGB(25, 26, 30),
+    Separator = Color3.fromRGB(43, 44, 48),
+    Element = Color3.fromRGB(40, 41, 46),
+    ElementHover = Color3.fromRGB(47, 48, 54),
+    ElementPressed = Color3.fromRGB(33, 34, 38),
+    Selected = Color3.fromRGB(36, 37, 40),
+    Scrollbar = Color3.fromRGB(51, 52, 57),
+    Text = Color3.fromRGB(245, 245, 245),
+    Title = Color3.fromRGB(255, 255, 255),
+    Inactive = Color3.fromRGB(90, 92, 99),
+    SubText = Color3.fromRGB(104, 106, 113),
+    Info = Color3.fromRGB(148, 150, 156),
+    Hover = Color3.fromRGB(158, 160, 166),
+    NotifyInfo = Color3.fromRGB(163, 165, 171),
     Accent = Color3.fromRGB(0, 177, 162),
-    Element = Color3.fromRGB(37, 40, 51),
-    Gradient = Color3.fromRGB(33, 36, 46),
-    Shadow = Color3.fromRGB(0, 0, 0),
-    HoveredElement = Color3.fromRGB(47, 51, 64)
+    Shadow = Color3.fromRGB(0, 0, 0)
 }
 
 local Danger = Color3.fromRGB(228, 106, 106)
@@ -38,7 +58,7 @@ local Danger = Color3.fromRGB(228, 106, 106)
 local TEXT_SIZE = 14
 
 local Anim = {
-    Time = 0.25,
+    Time = 0.35,
     Style = Enum.EasingStyle.Quart,
     Direction = Enum.EasingDirection.Out
 }
@@ -46,31 +66,70 @@ local Anim = {
 local Players = game:GetService("Players")
 local TweenSvc = game:GetService("TweenService")
 local RunSvc = game:GetService("RunService")
+local GuiSvc = game:GetService("GuiService")
+local UIS = game:GetService("UserInputService")
+local TextSvc = game:GetService("TextService")
 local LocalPlayer = Players.LocalPlayer
+local IsMobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
+
+local AvatarThumb = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=150&h=150"
+local ShadowImage = "rbxassetid://112971167999062"
+
+task.spawn(function()
+    pcall(function()
+        game:GetService("ContentProvider"):PreloadAsync({ AvatarThumb })
+    end)
+end)
 
 local clipboard = (typeof(setclipboard) == "function" and setclipboard) or (typeof(toclipboard) == "function" and toclipboard) or nil
 local guiParent = (typeof(gethui) == "function") and gethui() or game:GetService("CoreGui")
 
-local AssetDir = "blossom/Assets"
-
-local UIFont do
+-- Figtree SemiBold, the font the Millenium library uses everywhere. Only a copy the library (or Blossom)
+-- already saved is used, so the key system downloads nothing for it.
+local function cachedFigtree()
     local ok, result = pcall(function()
-        local path = AssetDir .. "/Figtree-SemiBold.ttf"
+        local path = "milenium/fonts/Figtree-SemiBold.ttf"
 
-        if not isfile(path) then
-            return nil
+        if isfile(path) and #readfile(path) >= 10000 then
+            local manifest = "milenium/fonts/Figtree.font"
+            local data = game:GetService("HttpService"):JSONEncode({
+                name = "Figtree",
+                faces = {
+                    {
+                        name = "Figtree",
+                        weight = 600,
+                        style = "normal",
+                        assetId = getcustomasset(path)
+                    }
+                }
+            })
+
+            if not isfile(manifest) or readfile(manifest) ~= data then
+                writefile(manifest, data)
+            end
+
+            return Font.new(getcustomasset(manifest))
         end
 
-        local asset = tostring(getcustomasset(path)):gsub("\\", "\\\\"):gsub("\"", "\\\"")
-        local manifest = AssetDir .. "/Blossom.font"
+        path = "blossom/Assets/Figtree-SemiBold.ttf"
 
-        writefile(manifest, "{\"name\":\"Blossom\",\"faces\":[{\"name\":\"Blossom\",\"weight\":600,\"style\":\"normal\",\"assetId\":\"" .. asset .. "\"}]}")
+        if isfile(path) then
+            local asset = tostring(getcustomasset(path)):gsub("\\", "\\\\"):gsub("\"", "\\\"")
+            local manifest = "blossom/Assets/Blossom.font"
 
-        return Font.new(getcustomasset(manifest))
+            writefile(manifest, "{\"name\":\"Blossom\",\"faces\":[{\"name\":\"Blossom\",\"weight\":600,\"style\":\"normal\",\"assetId\":\"" .. asset .. "\"}]}")
+
+            return Font.new(getcustomasset(manifest))
+        end
+
+        return nil
     end)
 
-    UIFont = ok and result or Font.fromName("BuilderSans", Enum.FontWeight.SemiBold)
+    return ok and result or nil
 end
+
+local UIFont = cachedFigtree() or Font.fromName("BuilderSans", Enum.FontWeight.SemiBold)
+local BodyFont = UIFont
 
 local function setImage(object, id)
     if type(id) == "number" and id > 0 then
@@ -113,39 +172,6 @@ local ICON = {
     Tick = { 16898612819, 710, 869 }
 }
 
-local function shade(color, scale)
-    return Color3.new(
-        math.clamp(color.R * scale, 0, 1),
-        math.clamp(color.G * scale, 0, 1),
-        math.clamp(color.B * scale, 0, 1)
-    )
-end
-
-local function lift(color, amount)
-    return Color3.new(
-        math.clamp(color.R + amount, 0, 1),
-        math.clamp(color.G + amount, 0, 1),
-        math.clamp(color.B + amount, 0, 1)
-    )
-end
-
-local function seq(base)
-    return ColorSequence.new({
-        ColorSequenceKeypoint.new(0, base),
-        ColorSequenceKeypoint.new(1, shade(base, 0.79))
-    })
-end
-
-local function sweep(tone)
-    return ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, shade(tone, 0.22)),
-        ColorSequenceKeypoint.new(0.25, lift(tone, 0.10)),
-        ColorSequenceKeypoint.new(0.50, shade(tone, 0.22)),
-        ColorSequenceKeypoint.new(0.75, lift(tone, 0.10)),
-        ColorSequenceKeypoint.new(1.00, shade(tone, 0.22))
-    })
-end
-
 local function corner(parent, radius)
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0, radius)
@@ -157,21 +183,12 @@ end
 local function stroke(parent, color, thickness, transparency)
     local s = Instance.new("UIStroke")
     s.Color = color or Theme.Outline
-    s.Thickness = thickness or 0.4
-    s.Transparency = transparency or 0.4
+    s.Thickness = thickness or 1
+    s.Transparency = transparency or 0
     s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = parent
 
     return s
-end
-
-local function gradient(parent, sequence, rotation)
-    local g = Instance.new("UIGradient")
-    g.Rotation = rotation or 90
-    g.Color = sequence
-    g.Parent = parent
-
-    return g
 end
 
 local function frame(props)
@@ -201,7 +218,7 @@ local function text(props)
     local t = Instance.new("TextLabel")
     t.BackgroundTransparency = 1
     t.BorderSizePixel = 0
-    t.FontFace = UIFont
+    t.FontFace = props.Font or UIFont
     t.Text = props.Text or ""
     t.TextColor3 = props.Color or Theme.Text
     t.TextSize = TEXT_SIZE
@@ -239,6 +256,24 @@ local function icon(props)
     return i
 end
 
+local function shadow(parent)
+    local s = Instance.new("ImageLabel")
+    s.BackgroundTransparency = 1
+    s.BorderSizePixel = 0
+    s.Image = ShadowImage
+    s.ImageColor3 = Theme.Shadow
+    s.ScaleType = Enum.ScaleType.Slice
+    s.SliceCenter = Rect.new(Vector2.new(112, 112), Vector2.new(147, 147))
+    s.SliceScale = 0.75
+    s.AnchorPoint = Vector2.new(0.5, 0.5)
+    s.Position = UDim2.fromScale(0.5, 0.5)
+    s.Size = UDim2.new(1, 75, 1, 75)
+    s.ZIndex = 0
+    s.Parent = parent
+
+    return s
+end
+
 local function tween(object, props, time, style)
     return TweenSvc:Create(object, TweenInfo.new(time or Anim.Time, style or Anim.Style, Anim.Direction), props)
 end
@@ -251,8 +286,7 @@ local FadeProps = {
     TextBox = { "BackgroundTransparency", "TextTransparency" },
     ImageLabel = { "BackgroundTransparency", "ImageTransparency" },
     ImageButton = { "BackgroundTransparency", "ImageTransparency" },
-    UIStroke = { "Transparency" },
-    UIShadow = { "Transparency" }
+    UIStroke = { "Transparency" }
 }
 
 local function fadeTree(root, visible, time)
@@ -300,7 +334,7 @@ end
 
 local function fadeInput(params)
     local width, height = params.Width, params.Height
-    local edge, fade = params.Edge or 8, params.Fade or 26
+    local edge, fade = params.Edge or 8, params.Fade or 22
     local L, R = edge / width, fade / width
 
     local View = frame({
@@ -316,13 +350,14 @@ local function fadeInput(params)
     Input.BorderSizePixel = 0
     Input.FontFace = UIFont
     Input.PlaceholderText = params.Placeholder or ""
-    Input.PlaceholderColor3 = Theme.InactiveText
+    Input.PlaceholderColor3 = Theme.SubText
     Input.Text = ""
     Input.TextSize = TEXT_SIZE
-    Input.TextColor3 = Theme.Text
+    Input.TextColor3 = Theme.Inactive
     Input.TextXAlignment = Enum.TextXAlignment.Left
     Input.ClearTextOnFocus = false
     Input.Size = UDim2.fromOffset(width, height)
+    Input.ZIndex = params.Z or 1
     Input.Parent = View
 
     local Padding = Instance.new("UIPadding")
@@ -341,6 +376,14 @@ local function fadeInput(params)
     })
     Fade.Parent = Input
 
+    Input.Focused:Connect(function()
+        tween(Input, { TextColor3 = Theme.Text }):Play()
+    end)
+
+    Input.FocusLost:Connect(function()
+        tween(Input, { TextColor3 = Theme.Inactive }):Play()
+    end)
+
     return Input
 end
 
@@ -351,154 +394,370 @@ local function fitScale(width, height)
     return math.min(1, (view.X - 32) / width, (view.Y - 32) / height)
 end
 
+local function refitOnResize(gui, scale, width, height)
+    local camera = workspace.CurrentCamera
 
-local W, H = 760, 452
-local HEAD = 64
-local LEFT = 206
-local SHOP = CFG.Shop.Enabled and 220 or 0
-local BASE = W - SHOP
-local PAD = 20
-
-local ToastGui, ToastHolder
-
-local function ensureToastHolder()
-    if ToastGui and ToastGui.Parent then
-        return ToastHolder
+    if not camera then
+        return
     end
 
-    ToastGui = Instance.new("ScreenGui")
-    ToastGui.Name = "\0"
-    ToastGui.ResetOnSpawn = false
-    ToastGui.IgnoreGuiInset = true
-    ToastGui.DisplayOrder = 10000
-    ToastGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-    ToastGui.Parent = guiParent
+    local connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+        if scale.Parent then
+            scale.Scale = fitScale(width, height)
+        end
+    end)
 
-    if typeof(protectgui) == "function" then
-        pcall(protectgui, ToastGui)
-    end
-
-    ToastHolder = frame({
-        Parent = ToastGui,
-        Pos = UDim2.new(1, -14, 0, 14),
-        Size = UDim2.fromOffset(0, 0),
-        Anchor = Vector2.new(1, 0),
-        Transparency = 1
-    })
-
-    ToastHolder.AutomaticSize = Enum.AutomaticSize.XY
-
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 12)
-    layout.SortOrder = Enum.SortOrder.LayoutOrder
-    layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-    layout.VerticalAlignment = Enum.VerticalAlignment.Top
-    layout.Parent = ToastHolder
-
-    return ToastHolder
+    gui.Destroying:Connect(function()
+        connection:Disconnect()
+    end)
 end
 
-local function notify(params)
-    local holder = ensureToastHolder()
+local function topInset()
+    local ok, inset = pcall(function()
+        return GuiSvc:GetGuiInset()
+    end)
 
-    local TW, TH = 320, 88
-    local BAR = 5
-    local BARW = TW - 24
-    local duration = params.Duration or 5
+    return ok and inset.Y or 58
+end
 
-    local Slot = frame({
-        Parent = holder,
-        Size = UDim2.fromOffset(TW, TH),
-        Transparency = 1
+local function screen(order)
+    local s = Instance.new("ScreenGui")
+    s.Name = "\0"
+    s.ResetOnSpawn = false
+    s.IgnoreGuiInset = true
+    s.DisplayOrder = order
+    s.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    s.Parent = guiParent
+
+    if typeof(protectgui) == "function" then
+        pcall(protectgui, s)
+    end
+
+    return s
+end
+
+local function section(params)
+    local w, h = params.Width, params.Height
+
+    local Outline = frame({
+        Parent = params.Parent,
+        Pos = params.Pos,
+        Size = UDim2.fromOffset(w, h),
+        Color = Theme.SectionOutline,
+        Round = 7
     })
 
-    local Card = frame({
-        Parent = Slot,
-        Pos = UDim2.fromOffset(TW + 40, 0),
-        Size = UDim2.fromOffset(TW, TH),
-        Round = 7,
-        Stroke = true,
-        Clip = true
+    frame({
+        Parent = Outline,
+        Pos = UDim2.fromOffset(1, 1),
+        Size = UDim2.fromOffset(w - 2, h - 2),
+        Color = Theme.Section,
+        Round = 7
     })
 
-    gradient(Card, ColorSequence.new({
-        ColorSequenceKeypoint.new(0, lift(Theme.HoveredElement, 0.075)),
-        ColorSequenceKeypoint.new(1, lift(Theme.HoveredElement, 0.025))
-    }))
-
-    local IconBox = frame({
-        Parent = Card,
-        Pos = UDim2.fromOffset(13, 20),
-        Size = UDim2.fromOffset(34, 34),
-        Round = 9,
-        Stroke = true
+    local Header = frame({
+        Parent = Outline,
+        Pos = UDim2.fromOffset(1, 1),
+        Size = UDim2.fromOffset(w - 2, 35),
+        Color = Theme.SectionHeader,
+        Round = 7
     })
 
-    gradient(IconBox, seq(Theme.Element))
+    frame({
+        Parent = Header,
+        Pos = UDim2.new(0, 0, 1, -1),
+        Size = UDim2.new(1, 0, 0, 1),
+        Color = Theme.Separator
+    })
 
-    local IconImage = icon({
-        Parent = IconBox,
-        Pos = UDim2.fromScale(0.5, 0.5),
-        Anchor = Vector2.new(0.5, 0.5),
-        Size = UDim2.fromOffset(18, 18),
-        Icon = params.Icon or ICON.Key,
-        Color = params.Tone == "bad" and Danger or Theme.Accent
+    local Icon = icon({
+        Parent = Header,
+        Pos = UDim2.new(0, 11, 0.5, 0),
+        Anchor = Vector2.new(0, 0.5),
+        Size = UDim2.fromOffset(20, 20),
+        Icon = params.Icon,
+        Color = params.Tone or Theme.Accent
     })
 
     local Title = text({
-        Parent = Card,
-        Pos = UDim2.fromOffset(58, 14),
-        Box = UDim2.fromOffset(TW - 58 - 52, 18),
-        Text = params.Title or "Lunaris",
+        Parent = Header,
+        Pos = UDim2.fromOffset(40, 0),
+        Box = UDim2.new(1, -50, 1, -1),
+        Text = params.Title or "",
+        Color = Theme.Title,
         Truncate = true
     })
 
-    local Countdown = text({
-        Parent = Card,
-        Pos = UDim2.fromOffset(TW - 48, 14),
-        Box = UDim2.fromOffset(36, 18),
-        Text = string.format("%.1fs", duration),
-        Color = Theme.InactiveText,
-        Align = Enum.TextXAlignment.Right
+    return Outline, Header, Icon, Title
+end
+
+local function separator(parent, x, y, width)
+    return frame({
+        Parent = parent,
+        Pos = UDim2.fromOffset(x, y),
+        Size = UDim2.fromOffset(width, 1),
+        Color = Theme.Separator
+    })
+end
+
+local function makeButton(params)
+    local restText = params.Accent and Theme.Accent or Theme.Text
+
+    local b = Instance.new("TextButton")
+    b.BackgroundColor3 = Theme.Element
+    b.BorderSizePixel = 0
+    b.AutoButtonColor = false
+    b.Text = ""
+    b.Position = params.Pos
+    b.Size = params.Size
+    b.ZIndex = params.Z or 1
+    b.Parent = params.Parent
+
+    corner(b, 3)
+
+    local lb = text({
+        Parent = b,
+        Box = UDim2.fromScale(1, 1),
+        Text = params.Text,
+        Color = restText,
+        Align = Enum.TextXAlignment.Center,
+        Font = BodyFont,
+        Z = params.Z
     })
 
-    local Body = text({
-        Parent = Card,
-        Pos = UDim2.fromOffset(58, 34),
-        Box = UDim2.fromOffset(TW - 70, 36),
-        Text = params.Body or "",
-        Color = Theme.InactiveText,
-        Wrap = true,
-        VAlign = Enum.TextYAlignment.Top,
-        Truncate = true
-    })
+    local hovering, holding = false, false
 
-    local Track = frame({
-        Parent = Card,
-        Pos = UDim2.fromOffset(12, TH - 13),
-        Size = UDim2.fromOffset(BARW, BAR),
+    local function restyle(instant)
+        local target = holding and Theme.ElementPressed or (hovering and Theme.ElementHover or Theme.Element)
+
+        tween(b, { BackgroundColor3 = target }, instant and 0.06 or 0.15, Enum.EasingStyle.Quad):Play()
+    end
+
+    b.MouseEnter:Connect(function()
+        hovering = not IsMobile
+        restyle()
+    end)
+
+    b.MouseLeave:Connect(function()
+        hovering, holding = false, false
+        restyle()
+    end)
+
+    b.MouseButton1Down:Connect(function()
+        holding = true
+        restyle(true)
+    end)
+
+    b.MouseButton1Up:Connect(function()
+        holding = false
+        restyle()
+    end)
+
+    b.MouseButton1Click:Connect(function()
+        lb.TextColor3 = Theme.Accent
+        tween(lb, { TextColor3 = restText }):Play()
+    end)
+
+    return b, lb
+end
+
+local ToastGui
+local Toasts = {}
+
+if G then
+    G.__MilleniumToasts = Toasts
+end
+
+local function ensureToastGui()
+    if ToastGui and ToastGui.Parent then
+        return ToastGui
+    end
+
+    ToastGui = screen(10000)
+
+    return ToastGui
+end
+
+local function restack()
+    local y = topInset() + 12
+
+    for _, card in ipairs(Toasts) do
+        local tall = card:GetAttribute("Tall") or card.AbsoluteSize.Y
+
+        tween(card, { Position = UDim2.new(1, -14, 0, y) }):Play()
+
+        if tall > 0 then
+            y = y + tall + 10
+        end
+    end
+
+    return y
+end
+
+local function textWidth(label)
+    if label.Text == "" then
+        return 0
+    end
+
+    local ok, size = pcall(function()
+        local params = Instance.new("GetTextBoundsParams")
+        params.Text = label.Text
+        params.Font = label.FontFace
+        params.Size = label.TextSize
+        params.Width = 10000
+
+        return TextSvc:GetTextBoundsAsync(params)
+    end)
+
+    if ok and typeof(size) == "Vector2" then
+        return math.ceil(size.X)
+    end
+
+    return math.ceil(label.TextBounds.X)
+end
+
+local function notify(params)
+    local gui = ensureToastGui()
+    local duration = params.Duration or 5
+    local tone = params.Tone == "bad" and Danger or Theme.Accent
+
+    local Card = frame({
+        Parent = gui,
+        Size = UDim2.fromOffset(0, 0),
+        Anchor = Vector2.new(1, 0),
         Color = Theme.Background,
-        Transparency = 0.25,
-        Round = 4,
+        Transparency = 1,
+        Round = 6,
         Clip = true
     })
 
-    local Timer = frame({
-        Parent = Track,
-        Size = UDim2.fromOffset(BARW, BAR),
-        Round = 4
+    local CardStroke = stroke(Card, Theme.Outline, 1, 1)
+
+    local Content = frame({
+        Parent = Card,
+        Pos = UDim2.fromOffset(10, 10),
+        Size = UDim2.fromOffset(200, 0),
+        Transparency = 1
     })
 
-    gradient(Timer, ColorSequence.new({
-        ColorSequenceKeypoint.new(0, lift(Theme.Accent, 0.08)),
-        ColorSequenceKeypoint.new(1, Theme.Accent)
-    }), 0)
+    Content.AutomaticSize = Enum.AutomaticSize.Y
 
-    tween(Card, { Position = UDim2.fromOffset(0, 0) }, 0.35):Play()
-    TweenSvc:Create(Timer, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Size = UDim2.fromOffset(0, BAR) }):Play()
+    local Title = text({
+        Parent = Content,
+        Box = UDim2.new(1, -46, 0, 16),
+        Text = params.Title or CFG.Brand,
+        Color = Theme.Title,
+        Truncate = true
+    })
+
+    Title.TextTransparency = 1
+
+    local Timer = text({
+        Parent = Content,
+        Pos = UDim2.new(1, 0, 0, 0),
+        Box = UDim2.fromOffset(44, 16),
+        Text = string.format("%.1fs", duration),
+        Color = Theme.Inactive,
+        Align = Enum.TextXAlignment.Right
+    })
+
+    Timer.AnchorPoint = Vector2.new(1, 0)
+    Timer.TextTransparency = 1
+
+    local Body = text({
+        Parent = Content,
+        Pos = UDim2.fromOffset(0, 20),
+        Box = UDim2.new(1, 0, 0, 0),
+        Text = params.Body or "",
+        Color = Theme.NotifyInfo,
+        Wrap = true,
+        VAlign = Enum.TextYAlignment.Top
+    })
+
+    Body.AutomaticSize = Enum.AutomaticSize.Y
+    Body.TextTransparency = 1
+    Body.Visible = Body.Text ~= ""
+
+    local Bar = frame({
+        Parent = Card,
+        Pos = UDim2.new(0, 10, 1, -10),
+        Anchor = Vector2.new(0, 1),
+        Size = UDim2.new(1, -20, 0, 5),
+        Color = tone,
+        Transparency = 1,
+        Round = 999
+    })
+
+    Card:SetAttribute("Tall", 0)
+    Card.Position = UDim2.new(1, -14, 0, topInset() + 12)
+
+    table.insert(Toasts, 1, Card)
 
     local closed = false
     local deadline = os.clock() + duration
+    local timer
+
+    local function fade(value)
+        tween(Card, { BackgroundTransparency = value }):Play()
+        tween(CardStroke, { Transparency = value }):Play()
+        tween(Title, { TextTransparency = value }):Play()
+        tween(Timer, { TextTransparency = value }):Play()
+        tween(Body, { TextTransparency = value }):Play()
+        tween(Bar, { BackgroundTransparency = value }):Play()
+    end
+
+    local function fit()
+        if closed then
+            return
+        end
+
+        local wide = math.ceil(Content.AbsoluteSize.X) + 20
+        local tall = math.ceil(Content.AbsoluteSize.Y) + 35
+
+        if Card:GetAttribute("Tall") ~= tall or Card:GetAttribute("Wide") ~= wide then
+            Card:SetAttribute("Tall", tall)
+            Card:SetAttribute("Wide", wide)
+            tween(Card, { Size = UDim2.fromOffset(wide, tall) }):Play()
+            restack()
+        end
+    end
+
+    local function runBar(seconds)
+        if timer then
+            timer:Cancel()
+        end
+
+        Bar.Size = UDim2.new(1, -20, 0, 5)
+        timer = tween(Bar, { Size = UDim2.new(0, 0, 0, 5) }, seconds, Enum.EasingStyle.Linear)
+        timer:Play()
+    end
+
+    local function measure()
+        local wide = math.max(math.min(textWidth(Title) + 46, 300), math.min(textWidth(Body), 300))
+
+        if not closed and Card.Parent then
+            Content.Size = UDim2.fromOffset(wide, 0)
+        end
+    end
+
+    Content:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+        if Card:GetAttribute("Tall") ~= 0 then
+            fit()
+        end
+    end)
+
+    task.spawn(function()
+        measure()
+        task.wait()
+
+        if closed or not Card.Parent then
+            return
+        end
+
+        fade(0)
+        fit()
+        runBar(math.max(0, deadline - os.clock()))
+    end)
 
     local function close()
         if closed then
@@ -507,34 +766,44 @@ local function notify(params)
 
         closed = true
 
-        tween(Card, { Position = UDim2.fromOffset(TW + 40, 0) }, 0.3, Enum.EasingStyle.Quart):Play()
+        fade(1)
+        Card:SetAttribute("Tall", 0)
+        tween(Card, { Size = UDim2.fromOffset(0, 0) }):Play()
+        restack()
 
-        task.delay(0.32, function()
+        task.delay(Anim.Time, function()
+            local index = table.find(Toasts, Card)
+
+            if index then
+                table.remove(Toasts, index)
+            end
+
             pcall(function()
-                Slot:Destroy()
+                Card:Destroy()
             end)
 
-            if ToastHolder and #ToastHolder:GetChildren() <= 1 and ToastGui then
+            if #Toasts == 0 and ToastGui then
                 pcall(function()
                     ToastGui:Destroy()
                 end)
 
-                ToastGui, ToastHolder = nil, nil
+                ToastGui = nil
+            else
+                restack()
             end
         end)
     end
 
     task.spawn(function()
         while not closed and Card.Parent do
-            local left = math.max(0, deadline - os.clock())
-
-            Countdown.Text = string.format("%.1fs", left)
+            local left = deadline - os.clock()
 
             if left <= 0 then
                 break
             end
 
-            RunSvc.RenderStepped:Wait()
+            Timer.Text = string.format("%.1fs", left)
+            task.wait(0.05)
         end
 
         if not closed then
@@ -543,7 +812,7 @@ local function notify(params)
     end)
 
     return {
-        set = function(title, body, extend, iconName)
+        set = function(title, body, extend)
             if closed then
                 return
             end
@@ -554,16 +823,16 @@ local function notify(params)
 
             if body then
                 Body.Text = body
+                Body.Visible = body ~= ""
             end
 
-            if iconName then
-                paintIcon(IconImage, iconName)
+            if title or body then
+                task.spawn(measure)
             end
 
             if extend then
                 deadline = os.clock() + extend
-                Timer.Size = UDim2.fromOffset(BARW, BAR)
-                TweenSvc:Create(Timer, TweenInfo.new(extend, Enum.EasingStyle.Linear), { Size = UDim2.fromOffset(0, BAR) }):Play()
+                runBar(extend)
             end
         end,
         close = close
@@ -571,21 +840,11 @@ local function notify(params)
 end
 
 local function buildNotice(params)
-    local NW, NH = 420, 176
+    local NW, NH = 420, 168
     local tone = params.Tone == "bad" and Danger or Theme.Accent
     local fit = fitScale(NW, NH)
 
-    local Screen = Instance.new("ScreenGui")
-    Screen.Name = "\0"
-    Screen.ResetOnSpawn = false
-    Screen.IgnoreGuiInset = true
-    Screen.DisplayOrder = 9999
-    Screen.ZIndexBehavior = Enum.ZIndexBehavior.Global
-    Screen.Parent = guiParent
-
-    if typeof(protectgui) == "function" then
-        pcall(protectgui, Screen)
-    end
+    local Screen = screen(9999)
 
     local Shade = frame({
         Parent = Screen,
@@ -594,141 +853,62 @@ local function buildNotice(params)
         Transparency = 1
     })
 
-    local Card = frame({
+    local Holder = frame({
         Parent = Shade,
         Size = UDim2.fromOffset(NW, NH),
         Pos = UDim2.fromScale(0.5, 0.5),
         Anchor = Vector2.new(0.5, 0.5),
-        Color = Theme.Background,
-        Round = 10,
-        Clip = true
+        Transparency = 1
     })
 
-    local CardScale = Instance.new("UIScale")
-    CardScale.Scale = fit * 0.95
-    CardScale.Parent = Card
+    local HolderScale = Instance.new("UIScale")
+    HolderScale.Scale = fit * 0.95
+    HolderScale.Parent = Holder
 
-    pcall(function()
-        local shadow = Instance.new("UIShadow")
-        shadow.BlurRadius = UDim.new(0, 22)
-        shadow.Transparency = 0.25
-        shadow.ZIndex = -2
-        shadow.Parent = Card
-    end)
+    shadow(Holder)
 
-    local BorderStroke = stroke(Card, tone, 1.6, 0.15)
-    local BorderGradient = gradient(BorderStroke, sweep(tone), 0)
-
-    local alive = true
-
-    task.spawn(function()
-        while alive and BorderGradient.Parent do
-            BorderGradient.Rotation = (BorderGradient.Rotation + 1.4) % 360
-            RunSvc.RenderStepped:Wait()
-        end
-    end)
-
-    local IconBox = frame({
-        Parent = Card,
-        Pos = UDim2.fromOffset(24, 24),
-        Size = UDim2.fromOffset(40, 40),
-        Round = 10,
-        Stroke = true
-    })
-
-    gradient(IconBox, seq(Theme.Element))
-
-    icon({
-        Parent = IconBox,
-        Pos = UDim2.fromScale(0.5, 0.5),
-        Anchor = Vector2.new(0.5, 0.5),
-        Size = UDim2.fromOffset(22, 22),
+    local Card = section({
+        Parent = Holder,
+        Pos = UDim2.fromOffset(0, 0),
+        Width = NW,
+        Height = NH,
+        Title = params.Title or "",
         Icon = params.Icon or ICON.Alert,
-        Color = tone
+        Tone = tone
     })
+
+    Card.ZIndex = 1
 
     text({
         Parent = Card,
-        Pos = UDim2.fromOffset(78, 26),
-        Box = UDim2.fromOffset(NW - 102, 20),
-        Text = params.Title,
-        Color = tone,
-        Truncate = true
-    })
-
-    text({
-        Parent = Card,
-        Pos = UDim2.fromOffset(78, 48),
-        Box = UDim2.fromOffset(NW - 102, 56),
-        Text = params.Body,
-        Color = Theme.InactiveText,
+        Pos = UDim2.fromOffset(14, 48),
+        Box = UDim2.fromOffset(NW - 28, 54),
+        Text = params.Body or "",
+        Color = Theme.Info,
+        Font = BodyFont,
         Wrap = true,
         VAlign = Enum.TextYAlignment.Top
     })
 
-    frame({
-        Parent = Card,
-        Pos = UDim2.fromOffset(24, 108),
-        Size = UDim2.fromOffset(NW - 48, 1),
-        Color = Theme.Outline,
-        Transparency = 0.6
-    })
+    separator(Card, 14, 112, NW - 28)
 
     text({
         Parent = Card,
-        Pos = UDim2.fromOffset(24, 126),
-        Box = UDim2.fromOffset(200, 30),
+        Pos = UDim2.fromOffset(14, 124),
+        Box = UDim2.fromOffset(NW - 28 - 112, 30),
         Text = params.Footnote or "",
-        Color = Theme.InactiveText
+        Color = Theme.Inactive,
+        Truncate = true
     })
 
-    local Close = Instance.new("TextButton")
-    Close.BackgroundColor3 = Theme.Element
-    Close.BorderSizePixel = 0
-    Close.AutoButtonColor = false
-    Close.Text = ""
-    Close.Position = UDim2.fromOffset(NW - 24 - 104, 122)
-    Close.Size = UDim2.fromOffset(104, 38)
-    Close.Parent = Card
-
-    corner(Close, 8)
-    stroke(Close)
-
-    text({
-        Parent = Close,
-        Box = UDim2.fromOffset(104, 38),
-        Text = "Close",
-        Align = Enum.TextXAlignment.Center
+    local Close = makeButton({
+        Parent = Card,
+        Pos = UDim2.fromOffset(NW - 14 - 104, 124),
+        Size = UDim2.fromOffset(104, 30),
+        Text = "Close"
     })
 
-    local hovering, holding = false, false
-
-    local function restyle(instant)
-        local target = holding and shade(Theme.Element, 0.72) or (hovering and Theme.HoveredElement or Theme.Element)
-
-        tween(Close, { BackgroundColor3 = target }, instant and 0.06 or 0.15, Enum.EasingStyle.Quad):Play()
-    end
-
-    Close.MouseEnter:Connect(function()
-        hovering = true
-        restyle()
-    end)
-
-    Close.MouseLeave:Connect(function()
-        hovering, holding = false, false
-        restyle()
-    end)
-
-    Close.MouseButton1Down:Connect(function()
-        holding = true
-        restyle(true)
-    end)
-
-    Close.MouseButton1Up:Connect(function()
-        holding = false
-        restyle()
-    end)
-
+    local alive = true
     local Notice = {}
 
     function Notice.destroy()
@@ -759,7 +939,7 @@ local function buildNotice(params)
         end
 
         tween(Shade, { BackgroundTransparency = 1 }, 0.25, Enum.EasingStyle.Quad):Play()
-        fadeTree(Card, false, 0.25)
+        fadeTree(Holder, false, 0.25)
         task.wait(0.27)
 
         pcall(function()
@@ -771,12 +951,20 @@ local function buildNotice(params)
         G.__LunarisCleanup = Notice.destroy
     end
 
-    fadeTree(Card, true, 0.3)
+    fadeTree(Holder, true, 0.3)
     tween(Shade, { BackgroundTransparency = 0.55 }, 0.3):Play()
-    tween(CardScale, { Scale = fit }, 0.34):Play()
+    tween(HolderScale, { Scale = fit }, 0.34):Play()
+    refitOnResize(Screen, HolderScale, NW, NH)
 
     return Notice
 end
+
+local W, H = 740, 372
+local SIDE = 196
+local HEAD = 56
+local FOOT = 25
+local GAP = 7
+local SHOPW = CFG.Shop.Enabled and 206 or 0
 
 local function buildUI(ctx)
     ctx = type(ctx) == "table" and ctx or {}
@@ -795,19 +983,10 @@ local function buildUI(ctx)
     end
 
     local UI = {}
-    local fit = fitScale(W, H)
+    local DISCORD_H, DISCORD_GAP = 34, 8
+    local fit = fitScale(W, H + (DISCORD_H + DISCORD_GAP) * 2)
 
-    local Screen = Instance.new("ScreenGui")
-    Screen.Name = "\0"
-    Screen.ResetOnSpawn = false
-    Screen.IgnoreGuiInset = true
-    Screen.DisplayOrder = 9999
-    Screen.ZIndexBehavior = Enum.ZIndexBehavior.Global
-    Screen.Parent = guiParent
-
-    if typeof(protectgui) == "function" then
-        pcall(protectgui, Screen)
-    end
+    local Screen = screen(9999)
 
     local Shade = frame({
         Parent = Screen,
@@ -816,219 +995,324 @@ local function buildUI(ctx)
         Transparency = 1
     })
 
-    local Card = frame({
+    local Holder = frame({
         Parent = Shade,
         Size = UDim2.fromOffset(W, H),
         Pos = UDim2.fromScale(0.5, 0.5),
         Anchor = Vector2.new(0.5, 0.5),
+        Transparency = 1
+    })
+
+    local HolderScale = Instance.new("UIScale")
+    HolderScale.Scale = fit * 0.95
+    HolderScale.Parent = Holder
+
+    shadow(Holder)
+
+    local Card = frame({
+        Parent = Holder,
+        Size = UDim2.fromScale(1, 1),
         Color = Theme.Background,
         Round = 10,
-        Clip = true
+        Z = 1
     })
 
-    local CardScale = Instance.new("UIScale")
-    CardScale.Scale = fit * 0.95
-    CardScale.Parent = Card
+    stroke(Card, Theme.Outline)
 
-    pcall(function()
-        local shadow = Instance.new("UIShadow")
-        shadow.BlurRadius = UDim.new(0, 22)
-        shadow.Transparency = 0.25
-        shadow.ZIndex = -2
-        shadow.Parent = Card
+    local Discord = Instance.new("TextButton")
+    Discord.Name = "\0"
+    Discord.AutoButtonColor = false
+    Discord.Text = ""
+    Discord.BackgroundColor3 = Theme.Section
+    Discord.BorderSizePixel = 0
+    Discord.AnchorPoint = Vector2.new(0.5, 0)
+    Discord.Position = UDim2.new(0.5, 0, 1, DISCORD_GAP)
+    Discord.Size = UDim2.new(1, 0, 0, DISCORD_H)
+    Discord.Parent = Holder
+
+    corner(Discord, 7)
+
+    local DiscordStroke = stroke(Discord, Theme.SectionOutline)
+
+    local DiscordRow = frame({
+        Parent = Discord,
+        Size = UDim2.fromScale(1, 1),
+        Transparency = 1
+    })
+
+    local DiscordLayout = Instance.new("UIListLayout")
+    DiscordLayout.FillDirection = Enum.FillDirection.Horizontal
+    DiscordLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    DiscordLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+    DiscordLayout.Padding = UDim.new(0, 8)
+    DiscordLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    DiscordLayout.Parent = DiscordRow
+
+    local DiscordIcon = icon({
+        Parent = DiscordRow,
+        Size = UDim2.fromOffset(18, 18),
+        Image = CFG.Discord.Icon,
+        Color = Color3.fromRGB(255, 255, 255)
+    })
+
+    DiscordIcon.LayoutOrder = 1
+
+    local DiscordLabel = text({
+        Parent = DiscordRow,
+        Box = UDim2.fromOffset(0, 18),
+        Text = CFG.Discord.Text,
+        Color = Theme.Text
+    })
+
+    DiscordLabel.AutomaticSize = Enum.AutomaticSize.X
+    DiscordLabel.LayoutOrder = 2
+
+    Discord.MouseEnter:Connect(function()
+        if IsMobile then
+            return
+        end
+
+        tween(Discord, { BackgroundColor3 = Theme.Element }, 0.15, Enum.EasingStyle.Quad):Play()
+        tween(DiscordStroke, { Color = Theme.Accent }, 0.15, Enum.EasingStyle.Quad):Play()
+        tween(DiscordLabel, { TextColor3 = Theme.Title }, 0.15, Enum.EasingStyle.Quad):Play()
     end)
 
-    local BorderStroke = stroke(Card, Theme.Accent, 1.6, 0.15)
-    local BorderGradient = gradient(BorderStroke, sweep(Theme.Accent), 0)
-    local ShopGradient = nil
+    Discord.MouseLeave:Connect(function()
+        tween(Discord, { BackgroundColor3 = Theme.Section }, 0.15, Enum.EasingStyle.Quad):Play()
+        tween(DiscordStroke, { Color = Theme.SectionOutline }, 0.15, Enum.EasingStyle.Quad):Play()
+        tween(DiscordLabel, { TextColor3 = Theme.Text }, 0.15, Enum.EasingStyle.Quad):Play()
+    end)
 
     local alive = true
+    local shown = false
 
-    task.spawn(function()
-        while alive and BorderGradient.Parent do
-            BorderGradient.Rotation = (BorderGradient.Rotation + 1.4) % 360
-
-            if ShopGradient then
-                ShopGradient.Rotation = (ShopGradient.Rotation - 2) % 360
-            end
-
-            RunSvc.RenderStepped:Wait()
-        end
-    end)
-
-    local function makeButton(params)
-        local base = params.Accent and Theme.Accent or Theme.Element
-        local hover = params.Accent and lift(Theme.Accent, 0.07) or Theme.HoveredElement
-        local pressed = params.Accent and shade(Theme.Accent, 0.74) or shade(Theme.Element, 0.72)
-
-        local b = Instance.new("TextButton")
-        b.BackgroundColor3 = base
-        b.BorderSizePixel = 0
-        b.AutoButtonColor = false
-        b.Text = ""
-        b.Position = params.Pos
-        b.Size = params.Size
-        b.Parent = params.Parent or Card
-
-        corner(b, 8)
-        stroke(b)
-
-        local ic = icon({
-            Parent = b,
-            Pos = UDim2.fromOffset(params.IconX, math.floor((params.Size.Y.Offset - 17) / 2)),
-            Size = UDim2.fromOffset(17, 17),
-            Icon = params.Icon,
-            Color = Theme.Text
-        })
-
-        local lb = text({
-            Parent = b,
-            Pos = UDim2.fromOffset(params.IconX + 25, 0),
-            Box = UDim2.fromOffset(params.Size.X.Offset - params.IconX - 29, params.Size.Y.Offset),
-            Text = params.Text,
-            Color = Theme.Text
-        })
-
-        local hovering, holding = false, false
-
-        local function restyle(instant)
-            local target = holding and pressed or (hovering and hover or base)
-
-            tween(b, { BackgroundColor3 = target }, instant and 0.06 or 0.15, Enum.EasingStyle.Quad):Play()
-        end
-
-        b.MouseEnter:Connect(function()
-            hovering = true
-            restyle()
-        end)
-
-        b.MouseLeave:Connect(function()
-            hovering, holding = false, false
-            restyle()
-        end)
-
-        b.MouseButton1Down:Connect(function()
-            holding = true
-            restyle(true)
-        end)
-
-        b.MouseButton1Up:Connect(function()
-            holding = false
-            restyle()
-        end)
-
-        return b, lb, ic
-    end
-
-    local Header = frame({
+    frame({
         Parent = Card,
-        Size = UDim2.fromOffset(W, HEAD),
-        Color = Theme.Tab,
-        Round = 10
+        Pos = UDim2.fromOffset(SIDE - 1, 0),
+        Size = UDim2.fromOffset(1, H - FOOT),
+        Color = Theme.Divider
     })
 
     frame({
-        Parent = Header,
-        Pos = UDim2.fromOffset(0, HEAD - 10),
-        Size = UDim2.fromOffset(W, 10),
-        Color = Theme.Tab
-    })
-
-    frame({
-        Parent = Header,
-        Pos = UDim2.fromOffset(0, HEAD - 1),
-        Size = UDim2.fromOffset(W, 1),
-        Color = Theme.Outline,
-        Transparency = 0.55
+        Parent = Card,
+        Pos = UDim2.fromOffset(SIDE, HEAD - 1),
+        Size = UDim2.fromOffset(W - SIDE, 1),
+        Color = Theme.Divider
     })
 
     icon({
-        Parent = Header,
-        Pos = UDim2.fromOffset(PAD, 12),
+        Parent = Card,
+        Pos = UDim2.fromOffset(math.floor((SIDE - 138) / 2), 16),
         Size = UDim2.fromOffset(138, 26),
         Image = CFG.Wordmark,
         Color = Color3.fromRGB(255, 255, 255)
     })
 
     text({
-        Parent = Header,
-        Pos = UDim2.fromOffset(PAD + 1, 38),
-        Box = UDim2.fromOffset(150, 18),
+        Parent = Card,
+        Pos = UDim2.fromOffset(0, 44),
+        Box = UDim2.fromOffset(SIDE, 16),
         Text = CFG.Tagline,
-        Color = Theme.InactiveText
+        Color = Theme.Inactive,
+        Align = Enum.TextXAlignment.Center
     })
 
-    local SX0, SY0 = 196, 12
-    local SW, SH = W - SX0 - PAD - 46, 40
+    local Avatar = frame({
+        Parent = Card,
+        Pos = UDim2.fromOffset(14, 78),
+        Size = UDim2.fromOffset(36, 36),
+        Color = Theme.Element,
+        Round = 18,
+        Clip = true
+    })
+
+    stroke(Avatar, Theme.Outline)
+
+    local AvatarImage = Instance.new("ImageLabel")
+    AvatarImage.BackgroundTransparency = 1
+    AvatarImage.Size = UDim2.fromScale(1, 1)
+    AvatarImage.Image = AvatarThumb
+    AvatarImage.ImageTransparency = 1
+    AvatarImage.Parent = Avatar
+
+    corner(AvatarImage, 18)
+
+    task.spawn(function()
+        pcall(function()
+            game:GetService("ContentProvider"):PreloadAsync({ AvatarThumb })
+        end)
+
+        while alive and not shown do
+            task.wait()
+        end
+
+        if alive then
+            tween(AvatarImage, { ImageTransparency = 0 }):Play()
+        end
+    end)
+
+    text({
+        Parent = Card,
+        Pos = UDim2.fromOffset(60, 79),
+        Box = UDim2.fromOffset(SIDE - 74, 17),
+        Text = LocalPlayer.DisplayName,
+        Color = Theme.Text,
+        Truncate = true
+    })
+
+    text({
+        Parent = Card,
+        Pos = UDim2.fromOffset(60, 97),
+        Box = UDim2.fromOffset(SIDE - 74, 16),
+        Text = "@" .. LocalPlayer.Name,
+        Color = Theme.Inactive,
+        Truncate = true
+    })
+
+    text({
+        Parent = Card,
+        Pos = UDim2.fromOffset(15, 128),
+        Box = UDim2.fromOffset(SIDE - 30, 16),
+        Text = "Details",
+        Color = Theme.Inactive
+    })
+
+    local RowW = SIDE - 21
+
+    local function infoRow(y, iconName, label, value, selected)
+        local Row = frame({
+            Parent = Card,
+            Pos = UDim2.fromOffset(10, y),
+            Size = UDim2.fromOffset(RowW, 40),
+            Color = Theme.Selected,
+            Transparency = selected and 0 or 1,
+            Round = 7
+        })
+
+        icon({
+            Parent = Row,
+            Pos = UDim2.new(0, 11, 0.5, 0),
+            Anchor = Vector2.new(0, 0.5),
+            Size = UDim2.fromOffset(17, 17),
+            Icon = iconName,
+            Color = selected and Theme.Accent or Theme.Inactive
+        })
+
+        text({
+            Parent = Row,
+            Pos = UDim2.fromOffset(38, 4),
+            Box = UDim2.fromOffset(RowW - 46, 16),
+            Text = label,
+            Color = Theme.Inactive
+        })
+
+        return text({
+            Parent = Row,
+            Pos = UDim2.fromOffset(38, 20),
+            Box = UDim2.fromOffset(RowW - 46, 16),
+            Text = value,
+            Color = selected and Theme.Title or Theme.Text,
+            Truncate = true
+        })
+    end
+
+    infoRow(150, ICON.Game, "Game", detected or "Unknown", true)
+    infoRow(194, ICON.Cpu, "Executor", executorName)
+
+    local AccessValue = infoRow(238, ICON.Lock, "Access", "Locked")
+
+    AccessValue.TextColor3 = Theme.Inactive
+
+    local SupportValue = infoRow(282, ICON.Library, "Supported", #Games .. " games")
+
+    SupportValue.TextColor3 = Theme.Accent
+
+    local Info = frame({
+        Parent = Card,
+        Pos = UDim2.new(0, 0, 1, 0),
+        Anchor = Vector2.new(0, 1),
+        Size = UDim2.new(1, 0, 0, FOOT),
+        Color = Theme.InfoBar,
+        Round = 10
+    })
+
+    frame({
+        Parent = Info,
+        Size = UDim2.new(1, 0, 0, 6),
+        Color = Theme.InfoBar
+    })
+
+    text({
+        Parent = Info,
+        Pos = UDim2.fromOffset(10, 0),
+        Box = UDim2.new(0.5, -10, 1, -1),
+        Text = CFG.Footer,
+        Color = Theme.Inactive
+    })
+
+    text({
+        Parent = Info,
+        Pos = UDim2.new(0.5, 0, 0, 0),
+        Box = UDim2.new(0.5, -10, 1, -1),
+        Text = CFG.Brand,
+        Color = Theme.Accent,
+        Align = Enum.TextXAlignment.Right
+    })
+
+    local SX0, SY0 = SIDE + GAP, 13
+    local SW, SH = W - SX0 - GAP - 30 - 8, 30
 
     local Search = frame({
-        Parent = Header,
+        Parent = Card,
         Pos = UDim2.fromOffset(SX0, SY0),
         Size = UDim2.fromOffset(SW, SH),
-        Round = 8
+        Color = Theme.Element,
+        Round = 4
     })
 
-    gradient(Search, seq(Theme.Gradient))
-
-    local SearchStroke = stroke(Search)
+    local SearchStroke = stroke(Search, Theme.Outline, 1, 0.3)
 
     local SearchIcon = icon({
         Parent = Search,
-        Pos = UDim2.fromOffset(14, 12),
-        Size = UDim2.fromOffset(16, 16),
+        Pos = UDim2.fromOffset(10, 8),
+        Size = UDim2.fromOffset(14, 14),
         Icon = ICON.Search,
-        Color = Theme.InactiveText
+        Color = Theme.SubText
     })
 
     local Query = fadeInput({
         Parent = Search,
-        X = 34,
-        Width = SW - 74,
+        X = 28,
+        Width = SW - 28 - 96,
         Height = SH,
         Edge = 6,
+        Fade = 18,
         Placeholder = "Search supported games"
     })
 
-    local Badge = frame({
+    local Badge = text({
         Parent = Search,
-        Pos = UDim2.fromOffset(SW - 110, 8),
-        Size = UDim2.fromOffset(100, 24),
-        Color = Theme.Element,
-        Round = 12
-    })
-
-    stroke(Badge, Theme.Accent, 1, 0.55)
-
-    icon({
-        Parent = Badge,
-        Pos = UDim2.fromOffset(9, 5),
-        Size = UDim2.fromOffset(14, 14),
-        Icon = ICON.Library,
-        Color = Theme.Accent
-    })
-
-    text({
-        Parent = Badge,
-        Pos = UDim2.fromOffset(28, 0),
-        Box = UDim2.fromOffset(66, 24),
+        Pos = UDim2.fromOffset(SW - 96, 0),
+        Box = UDim2.fromOffset(86, SH),
         Text = #Games .. " games",
-        Color = Theme.Accent
+        Color = Theme.Accent,
+        Align = Enum.TextXAlignment.Right
     })
 
     local Clear = Instance.new("TextButton")
     Clear.BackgroundTransparency = 1
     Clear.Text = ""
-    Clear.Position = UDim2.fromOffset(SW - 34, 8)
+    Clear.Position = UDim2.fromOffset(SW - 28, 3)
     Clear.Size = UDim2.fromOffset(24, 24)
     Clear.Visible = false
     Clear.Parent = Search
 
     icon({
         Parent = Clear,
-        Pos = UDim2.fromOffset(4, 4),
-        Size = UDim2.fromOffset(16, 16),
+        Pos = UDim2.fromOffset(5, 5),
+        Size = UDim2.fromOffset(14, 14),
         Icon = ICON.Close,
-        Color = Theme.InactiveText
+        Color = Theme.SubText
     })
 
     local CloseButton = Instance.new("TextButton")
@@ -1036,54 +1320,57 @@ local function buildUI(ctx)
     CloseButton.BorderSizePixel = 0
     CloseButton.AutoButtonColor = false
     CloseButton.Text = ""
-    CloseButton.Position = UDim2.fromOffset(W - PAD - 36, 14)
-    CloseButton.Size = UDim2.fromOffset(36, 36)
-    CloseButton.Parent = Header
+    CloseButton.Position = UDim2.fromOffset(W - GAP - 30, SY0)
+    CloseButton.Size = UDim2.fromOffset(30, 30)
+    CloseButton.Parent = Card
 
-    corner(CloseButton, 8)
-    stroke(CloseButton)
+    corner(CloseButton, 4)
 
     local CloseIcon = icon({
         Parent = CloseButton,
-        Pos = UDim2.fromOffset(10, 10),
-        Size = UDim2.fromOffset(16, 16),
+        Pos = UDim2.fromOffset(8, 8),
+        Size = UDim2.fromOffset(14, 14),
         Icon = ICON.Close,
-        Color = Theme.InactiveText
+        Color = Theme.Inactive
     })
 
     CloseButton.MouseEnter:Connect(function()
-        tween(CloseButton, { BackgroundColor3 = Theme.HoveredElement }, 0.15):Play()
+        if IsMobile then
+            return
+        end
+
+        tween(CloseButton, { BackgroundColor3 = Theme.ElementHover }, 0.15):Play()
         tween(CloseIcon, { ImageColor3 = Danger }, 0.15):Play()
     end)
 
     CloseButton.MouseLeave:Connect(function()
         tween(CloseButton, { BackgroundColor3 = Theme.Element }, 0.15):Play()
-        tween(CloseIcon, { ImageColor3 = Theme.InactiveText }, 0.15):Play()
+        tween(CloseIcon, { ImageColor3 = Theme.Inactive }, 0.15):Play()
     end)
 
-    local ROW, MAXROWS, TOP = 34, 7, 30
+    local ROW, MAXROWS, TOP = 26, 8, 28
 
     local Results = frame({
         Parent = Card,
-        Pos = UDim2.fromOffset(SX0, SY0 + SH + 6),
+        Pos = UDim2.fromOffset(SX0, SY0 + SH + 4),
         Size = UDim2.fromOffset(SW, 0),
-        Color = Theme.Inline,
-        Round = 8,
+        Color = Theme.Element,
+        Round = 4,
         Clip = true,
         Z = 40
     })
 
     Results.Visible = false
 
-    stroke(Results, Theme.Outline, 1, 0.35)
+    stroke(Results, Theme.Outline, 1, 0.3)
 
     local Caption = text({
         Parent = Results,
-        Pos = UDim2.fromOffset(14, 6),
-        Box = UDim2.fromOffset(SW - 28, 18),
+        Pos = UDim2.fromOffset(10, 6),
+        Box = UDim2.fromOffset(SW - 20, 18),
         Text = "",
-        Color = Theme.InactiveText,
-        Z = 41
+        Color = Theme.SubText,
+        Font = BodyFont
     })
 
     local List = Instance.new("ScrollingFrame")
@@ -1093,10 +1380,9 @@ local function buildUI(ctx)
     List.Size = UDim2.fromOffset(SW, 0)
     List.CanvasSize = UDim2.fromOffset(0, 0)
     List.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    List.ScrollBarThickness = 3
-    List.ScrollBarImageColor3 = Theme.Outline
+    List.ScrollBarThickness = 2
+    List.ScrollBarImageColor3 = Theme.Scrollbar
     List.ScrollingDirection = Enum.ScrollingDirection.Y
-    List.ZIndex = 41
     List.Parent = Results
 
     local ListLayout = Instance.new("UIListLayout")
@@ -1105,77 +1391,60 @@ local function buildUI(ctx)
     ListLayout.Parent = List
 
     local ListPad = Instance.new("UIPadding")
-    ListPad.PaddingLeft = UDim.new(0, 6)
+    ListPad.PaddingLeft = UDim.new(0, 4)
     ListPad.PaddingRight = UDim.new(0, 8)
     ListPad.PaddingBottom = UDim.new(0, 6)
     ListPad.Parent = List
 
-    local RowW = SW - 14
+    local ResultW = SW - 12
 
     local function addRow(order, name, tag, current)
         local Row = Instance.new("TextButton")
-        Row.BackgroundColor3 = Theme.Inline
-        Row.BackgroundTransparency = current and 0 or 1
+        Row.BackgroundTransparency = 1
         Row.BorderSizePixel = 0
         Row.AutoButtonColor = false
         Row.Text = ""
-        Row.Size = UDim2.fromOffset(RowW, ROW)
+        Row.Size = UDim2.fromOffset(ResultW, ROW)
         Row.LayoutOrder = order
-        Row.ZIndex = 42
         Row.Parent = List
 
-        if current then
-            Row.BackgroundColor3 = Theme.Element
-        end
+        local restColor = current and Theme.Accent or Theme.Inactive
 
-        corner(Row, 6)
-
-        icon({
+        local Name = text({
             Parent = Row,
-            Pos = UDim2.fromOffset(10, 9),
-            Size = UDim2.fromOffset(16, 16),
-            Icon = tag == "none" and ICON.Alert or ICON.Game,
-            Color = tag == "none" and Danger or (current and Theme.Accent or Theme.InactiveText),
-            Z = 43
+            Pos = UDim2.fromOffset(6, 0),
+            Box = UDim2.fromOffset(ResultW - 106, ROW),
+            Text = name,
+            Color = restColor,
+            Font = BodyFont,
+            Truncate = true
         })
+
+        if tag == "none" then
+            Name.Size = UDim2.fromOffset(ResultW - 12, ROW)
+
+            return
+        end
 
         text({
             Parent = Row,
-            Pos = UDim2.fromOffset(36, 0),
-            Box = UDim2.fromOffset(RowW - 36 - 118, ROW),
-            Text = name,
-            Color = tag == "none" and Theme.InactiveText or Theme.Text,
-            Truncate = true,
-            Z = 43
+            Pos = UDim2.fromOffset(ResultW - 96, 0),
+            Box = UDim2.fromOffset(90, ROW),
+            Text = current and "You're here" or "Supported",
+            Color = current and Theme.Accent or Theme.SubText,
+            Font = BodyFont,
+            Align = Enum.TextXAlignment.Right
         })
 
-        if tag ~= "none" then
-            icon({
-                Parent = Row,
-                Pos = UDim2.fromOffset(RowW - 108, 10),
-                Size = UDim2.fromOffset(14, 14),
-                Icon = current and ICON.Pin or ICON.Tick,
-                Color = Theme.Accent,
-                Z = 43
-            })
-
-            text({
-                Parent = Row,
-                Pos = UDim2.fromOffset(RowW - 88, 0),
-                Box = UDim2.fromOffset(84, ROW),
-                Text = current and "You're here" or "Supported",
-                Color = current and Theme.Accent or Theme.InactiveText,
-                Z = 43
-            })
-
+        if not current then
             Row.MouseEnter:Connect(function()
-                tween(Row, { BackgroundTransparency = 0, BackgroundColor3 = Theme.HoveredElement }, 0.12):Play()
+                if not IsMobile then
+                    tween(Name, { TextColor3 = Theme.Hover }, 0.12):Play()
+                end
             end)
 
             Row.MouseLeave:Connect(function()
-                local keep = current and 0 or 1
-
-                tween(Row, { BackgroundTransparency = keep, BackgroundColor3 = current and Theme.Element or Theme.Inline }, 0.12):Play()
+                tween(Name, { TextColor3 = restColor }, 0.12):Play()
             end)
         end
     end
@@ -1188,25 +1457,25 @@ local function buildUI(ctx)
         end
 
         local query = string.lower((raw or ""):gsub("^%s+", ""):gsub("%s+$", ""))
-        local shown = 0
+        local count = 0
 
         for _, entry in ipairs(Games) do
             if query == "" or entry.Name:lower():find(query, 1, true) or entry.Id:find(query, 1, true) then
-                shown = shown + 1
-                addRow(shown, entry.Name, "game", entry.Id == CurrentId)
+                count = count + 1
+                addRow(count, entry.Name, "game", entry.Id == CurrentId)
             end
         end
 
-        if shown == 0 then
+        if count == 0 then
             Caption.Text = "No results"
             addRow(1, "No supported game matches \"" .. raw .. "\"", "none", false)
         elseif query == "" then
-            Caption.Text = "Supported games  •  " .. shown
+            Caption.Text = "Supported games  •  " .. count
         else
-            Caption.Text = shown .. (shown == 1 and " match" or " matches")
+            Caption.Text = count .. (count == 1 and " match" or " matches")
         end
 
-        local rows = math.max(shown, 1)
+        local rows = math.max(count, 1)
         local visible = math.min(rows, MAXROWS)
         local height = TOP + visible * (ROW + 2) + 6
 
@@ -1228,14 +1497,14 @@ local function buildUI(ctx)
     end
 
     Query.Focused:Connect(function()
-        tween(SearchStroke, { Color = Theme.Accent, Transparency = 0.1, Thickness = 1 }, 0.18):Play()
+        tween(SearchStroke, { Color = Theme.Accent, Transparency = 0 }, 0.18):Play()
         tween(SearchIcon, { ImageColor3 = Theme.Accent }, 0.18):Play()
         render(Query.Text)
     end)
 
     Query.FocusLost:Connect(function()
-        tween(SearchStroke, { Color = Theme.Outline, Transparency = 0.4, Thickness = 0.4 }, 0.18):Play()
-        tween(SearchIcon, { ImageColor3 = Theme.InactiveText }, 0.18):Play()
+        tween(SearchStroke, { Color = Theme.Outline, Transparency = 0.3 }, 0.18):Play()
+        tween(SearchIcon, { ImageColor3 = Theme.SubText }, 0.18):Play()
 
         task.delay(0.18, function()
             if alive and not Query:IsFocused() and Query.Text == "" then
@@ -1262,225 +1531,100 @@ local function buildUI(ctx)
         hideResults()
     end)
 
-    local Left = frame({
+    local RX = SIDE + GAP
+    local RY = HEAD + GAP
+    local BODY_H = H - HEAD - FOOT - GAP * 2
+    local RW = W - SIDE - GAP * 2 - (CFG.Shop.Enabled and (SHOPW + GAP) or 0)
+    local IW = RW - 22
+
+    local Redeemer = section({
         Parent = Card,
-        Pos = UDim2.fromOffset(0, HEAD),
-        Size = UDim2.fromOffset(LEFT, H - HEAD),
-        Color = Theme.Tab,
-        Round = 10
-    })
-
-    frame({
-        Parent = Left,
-        Size = UDim2.fromOffset(LEFT, 10),
-        Color = Theme.Tab
-    })
-
-    frame({
-        Parent = Left,
-        Pos = UDim2.fromOffset(LEFT - 10, 0),
-        Size = UDim2.fromOffset(10, H - HEAD),
-        Color = Theme.Tab
-    })
-
-    frame({
-        Parent = Left,
-        Pos = UDim2.fromOffset(LEFT - 1, 0),
-        Size = UDim2.fromOffset(1, H - HEAD),
-        Color = Theme.Outline,
-        Transparency = 0.55
-    })
-
-    local Avatar = frame({
-        Parent = Left,
-        Pos = UDim2.fromOffset(PAD, 20),
-        Size = UDim2.fromOffset(44, 44),
-        Color = Theme.Element,
-        Round = 22,
-        Clip = true,
-        Stroke = true
-    })
-
-    local AvatarImage = Instance.new("ImageLabel")
-    AvatarImage.BackgroundTransparency = 1
-    AvatarImage.Size = UDim2.fromScale(1, 1)
-    AvatarImage.Image = ""
-    AvatarImage.ImageTransparency = 1
-    AvatarImage.Parent = Avatar
-
-    corner(AvatarImage, 22)
-
-    task.spawn(function()
-        local ok, url = pcall(function()
-            return Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
-        end)
-
-        if ok and url and alive then
-            AvatarImage.Image = url
-            tween(AvatarImage, { ImageTransparency = 0 }, 0.3):Play()
-        end
-    end)
-
-    text({
-        Parent = Left,
-        Pos = UDim2.fromOffset(PAD + 56, 24),
-        Box = UDim2.fromOffset(LEFT - PAD * 2 - 56, 18),
-        Text = LocalPlayer.DisplayName,
-        Truncate = true
+        Pos = UDim2.fromOffset(RX, RY),
+        Width = RW,
+        Height = BODY_H,
+        Title = "Redeem Key",
+        Icon = ICON.Key
     })
 
     text({
-        Parent = Left,
-        Pos = UDim2.fromOffset(PAD + 56, 43),
-        Box = UDim2.fromOffset(LEFT - PAD * 2 - 56, 16),
-        Text = "@" .. LocalPlayer.Name,
-        Color = Theme.InactiveText,
-        Truncate = true
-    })
-
-    frame({
-        Parent = Left,
-        Pos = UDim2.fromOffset(PAD, 82),
-        Size = UDim2.fromOffset(LEFT - PAD * 2, 1),
-        Color = Theme.Outline,
-        Transparency = 0.6
-    })
-
-    local function infoRow(y, iconName, label, value)
-        icon({
-            Parent = Left,
-            Pos = UDim2.fromOffset(PAD + 1, y + 10),
-            Size = UDim2.fromOffset(15, 15),
-            Icon = iconName,
-            Color = Theme.InactiveText
-        })
-
-        text({
-            Parent = Left,
-            Pos = UDim2.fromOffset(PAD + 26, y),
-            Box = UDim2.fromOffset(LEFT - PAD * 2 - 26, 17),
-            Text = label,
-            Color = Theme.InactiveText
-        })
-
-        return text({
-            Parent = Left,
-            Pos = UDim2.fromOffset(PAD + 26, y + 18),
-            Box = UDim2.fromOffset(LEFT - PAD * 2 - 26, 18),
-            Text = value,
-            Truncate = true
-        })
-    end
-
-    infoRow(100, ICON.Game, "GAME", detected)
-    infoRow(146, ICON.Cpu, "EXECUTOR", executorName)
-
-    local AccessValue = infoRow(192, ICON.Lock, "ACCESS", "Locked")
-
-    AccessValue.TextColor3 = Theme.InactiveText
-
-    local SupportValue = infoRow(238, ICON.Library, "SUPPORTED", #Games .. " games")
-
-    SupportValue.TextColor3 = Theme.Accent
-
-    text({
-        Parent = Left,
-        Pos = UDim2.fromOffset(PAD, H - HEAD - 34),
-        Box = UDim2.fromOffset(LEFT - PAD * 2, 16),
-        Text = "Protected by Jnkie",
-        Color = Theme.InactiveText
-    })
-
-    local RX = LEFT + 24
-    local RW = BASE - RX - 24
-
-    text({
-        Parent = Card,
-        Pos = UDim2.fromOffset(RX, HEAD + 22),
-        Box = UDim2.fromOffset(RW, 24),
-        Text = "Redeem your key"
-    })
-
-    text({
-        Parent = Card,
-        Pos = UDim2.fromOffset(RX, HEAD + 48),
-        Box = UDim2.fromOffset(RW, 36),
+        Parent = Redeemer,
+        Pos = UDim2.fromOffset(11, 46),
+        Box = UDim2.fromOffset(IW, 34),
         Text = "Paste the key from the key page. Keys bind to this device.",
-        Color = Theme.InactiveText,
+        Color = Theme.Info,
+        Font = BodyFont,
         Wrap = true,
         VAlign = Enum.TextYAlignment.Top
     })
 
+    text({
+        Parent = Redeemer,
+        Pos = UDim2.fromOffset(11, 86),
+        Box = UDim2.fromOffset(IW, 16),
+        Text = "Key",
+        Color = Theme.Text
+    })
+
     local Field = frame({
-        Parent = Card,
-        Pos = UDim2.fromOffset(RX, HEAD + 92),
-        Size = UDim2.fromOffset(RW, 48),
-        Round = 8
+        Parent = Redeemer,
+        Pos = UDim2.fromOffset(11, 106),
+        Size = UDim2.fromOffset(IW, 32),
+        Color = Theme.Element,
+        Round = 3
     })
 
-    gradient(Field, seq(Theme.Gradient))
-
-    local FieldStroke = stroke(Field)
-
-    local FieldIcon = icon({
-        Parent = Field,
-        Pos = UDim2.fromOffset(15, 16),
-        Size = UDim2.fromOffset(17, 17),
-        Icon = ICON.Key,
-        Color = Theme.InactiveText
-    })
+    local FieldStroke = stroke(Field, Theme.Outline, 1, 0.3)
 
     local Box = fadeInput({
         Parent = Field,
-        X = 36,
-        Width = RW - 50,
-        Height = 48,
+        X = 0,
+        Width = IW,
+        Height = 32,
+        Edge = 10,
+        Fade = 18,
         Placeholder = "Paste your key here"
     })
 
     Box.Focused:Connect(function()
-        tween(FieldStroke, { Color = Theme.Accent, Transparency = 0.1, Thickness = 1 }, 0.18):Play()
-        tween(FieldIcon, { ImageColor3 = Theme.Accent }, 0.18):Play()
+        tween(FieldStroke, { Color = Theme.Accent, Transparency = 0 }, 0.18):Play()
     end)
 
     Box.FocusLost:Connect(function()
-        tween(FieldStroke, { Color = Theme.Outline, Transparency = 0.4, Thickness = 0.4 }, 0.18):Play()
-        tween(FieldIcon, { ImageColor3 = Theme.InactiveText }, 0.18):Play()
+        tween(FieldStroke, { Color = Theme.Outline, Transparency = 0.3 }, 0.18):Play()
     end)
 
     local Redeem, RedeemLabel = makeButton({
-        Pos = UDim2.fromOffset(RX, HEAD + 152),
-        Size = UDim2.fromOffset(RW, 46),
+        Parent = Redeemer,
+        Pos = UDim2.fromOffset(11, 148),
+        Size = UDim2.fromOffset(IW, 30),
         Text = "Redeem Key",
-        Icon = ICON.Check,
-        IconX = math.floor(RW / 2) - 52,
         Accent = true
     })
 
     local GetKey = makeButton({
-        Pos = UDim2.fromOffset(RX, HEAD + 206),
-        Size = UDim2.fromOffset(RW, 42),
-        Text = "Get Key",
-        Icon = ICON.Help,
-        IconX = math.floor(RW / 2) - 38
+        Parent = Redeemer,
+        Pos = UDim2.fromOffset(11, 188),
+        Size = UDim2.fromOffset(IW, 30),
+        Text = "Get Key"
     })
 
     local StatusIcon = icon({
-        Parent = Card,
-        Pos = UDim2.fromOffset(RX + 8, HEAD + 272),
+        Parent = Redeemer,
+        Pos = UDim2.fromOffset(19, 238),
         Anchor = Vector2.new(0.5, 0.5),
         Size = UDim2.fromOffset(16, 16),
-        Color = Theme.InactiveText
+        Color = Theme.Info
     })
 
     StatusIcon.Visible = false
 
     local Status = text({
-        Parent = Card,
-        Pos = UDim2.fromOffset(RX, HEAD + 264),
-        Box = UDim2.fromOffset(RW, 80),
+        Parent = Redeemer,
+        Pos = UDim2.fromOffset(11, 230),
+        Box = UDim2.fromOffset(IW, BODY_H - 241),
         Text = "",
-        Color = Theme.InactiveText,
+        Color = Theme.Info,
+        Font = BodyFont,
         Wrap = true,
         VAlign = Enum.TextYAlignment.Top
     })
@@ -1510,7 +1654,7 @@ local function buildUI(ctx)
     function UI.say(msg, tone, iconName, spin)
         Status.Text = msg
 
-        local color = Theme.InactiveText
+        local color = Theme.Info
 
         if tone == "bad" then
             color = Danger
@@ -1524,12 +1668,12 @@ local function buildUI(ctx)
             StatusIcon.Visible = true
             StatusIcon.ImageColor3 = color
             paintIcon(StatusIcon, iconName)
-            Status.Position = UDim2.fromOffset(RX + 24, HEAD + 264)
-            Status.Size = UDim2.fromOffset(RW - 24, 80)
+            Status.Position = UDim2.fromOffset(33, 230)
+            Status.Size = UDim2.fromOffset(IW - 22, BODY_H - 241)
         else
             StatusIcon.Visible = false
-            Status.Position = UDim2.fromOffset(RX, HEAD + 264)
-            Status.Size = UDim2.fromOffset(RW, 80)
+            Status.Position = UDim2.fromOffset(11, 230)
+            Status.Size = UDim2.fromOffset(IW, BODY_H - 241)
         end
 
         if spin then
@@ -1547,7 +1691,7 @@ local function buildUI(ctx)
         elseif tone == "bad" then
             AccessValue.TextColor3 = Danger
         else
-            AccessValue.TextColor3 = Theme.InactiveText
+            AccessValue.TextColor3 = Theme.Inactive
         end
     end
 
@@ -1555,10 +1699,10 @@ local function buildUI(ctx)
         Box.Text = value or ""
     end
 
-    local ShopStroke = nil
+    local ShopOutline = nil
 
     function UI.pulseShop()
-        if not ShopStroke then
+        if not ShopOutline then
             return
         end
 
@@ -1568,86 +1712,62 @@ local function buildUI(ctx)
                     return
                 end
 
-                tween(ShopStroke, { Thickness = 3, Transparency = 0 }, 0.18):Play()
+                tween(ShopOutline, { BackgroundColor3 = Theme.Accent }, 0.18):Play()
                 task.wait(0.22)
-                tween(ShopStroke, { Thickness = 1.4, Transparency = 0.2 }, 0.22):Play()
+                tween(ShopOutline, { BackgroundColor3 = Theme.SectionOutline }, 0.22):Play()
                 task.wait(0.26)
             end
         end)
     end
 
     if CFG.Shop.Enabled then
-        local PH = H - HEAD
-        local HeroW = SHOP - PAD * 2
+        local SX = RX + RW + GAP
+        local HW = SHOPW - 22
 
-        local Shop = frame({
+        local Shop = section({
             Parent = Card,
-            Pos = UDim2.fromOffset(BASE, HEAD),
-            Size = UDim2.fromOffset(SHOP, PH),
-            Color = Theme.Tab,
-            Round = 10
+            Pos = UDim2.fromOffset(SX, RY),
+            Width = SHOPW,
+            Height = BODY_H,
+            Title = "Premium",
+            Icon = ICON.Crown
         })
 
-        frame({
-            Parent = Shop,
-            Size = UDim2.fromOffset(SHOP, 10),
-            Color = Theme.Tab
-        })
-
-        frame({
-            Parent = Shop,
-            Size = UDim2.fromOffset(10, PH),
-            Color = Theme.Tab
-        })
-
-        frame({
-            Parent = Shop,
-            Size = UDim2.fromOffset(1, PH),
-            Color = Theme.Outline,
-            Transparency = 0.55
-        })
+        ShopOutline = Shop
 
         local Hero = frame({
             Parent = Shop,
-            Pos = UDim2.fromOffset(PAD, 20),
-            Size = UDim2.fromOffset(HeroW, 172),
-            Round = 10,
-            Clip = true
+            Pos = UDim2.fromOffset(11, 46),
+            Size = UDim2.fromOffset(HW, 106),
+            Color = Theme.Element,
+            Round = 7
         })
-
-        gradient(Hero, ColorSequence.new({
-            ColorSequenceKeypoint.new(0, lift(Theme.Element, 0.03)),
-            ColorSequenceKeypoint.new(1, shade(Theme.Element, 0.72))
-        }))
-
-        ShopStroke = stroke(Hero, Theme.Accent, 1.4, 0.2)
-        ShopGradient = gradient(ShopStroke, sweep(Theme.Accent), 0)
 
         local Glow = frame({
             Parent = Hero,
-            Pos = UDim2.new(0.5, 0, 0, 46),
+            Pos = UDim2.new(0.5, 0, 0, 27),
             Anchor = Vector2.new(0.5, 0.5),
-            Size = UDim2.fromOffset(54, 54),
+            Size = UDim2.fromOffset(40, 40),
             Color = Theme.Accent,
-            Transparency = 0.82,
-            Round = 27
+            Transparency = 0.85,
+            Round = 20
         })
 
-        stroke(Glow, Theme.Accent, 1, 0.45)
+        stroke(Glow, Theme.Accent, 1, 0.5)
 
         icon({
             Parent = Glow,
             Pos = UDim2.fromScale(0.5, 0.5),
             Anchor = Vector2.new(0.5, 0.5),
-            Size = UDim2.fromOffset(27, 27),
+            Size = UDim2.fromOffset(24, 24),
             Icon = ICON.Crown,
             Color = Theme.Accent
         })
 
         text({
             Parent = Hero,
-            Pos = UDim2.fromOffset(0, 84),
-            Box = UDim2.fromOffset(HeroW, 16),
+            Pos = UDim2.fromOffset(0, 54),
+            Box = UDim2.fromOffset(HW, 16),
             Text = CFG.Shop.Tag,
             Color = Theme.Accent,
             Align = Enum.TextXAlignment.Center
@@ -1655,9 +1775,10 @@ local function buildUI(ctx)
 
         text({
             Parent = Hero,
-            Pos = UDim2.fromOffset(10, 106),
-            Box = UDim2.fromOffset(HeroW - 20, 50),
+            Pos = UDim2.fromOffset(10, 74),
+            Box = UDim2.fromOffset(HW - 20, 22),
             Text = CFG.Shop.Title,
+            Color = Theme.Title,
             Align = Enum.TextXAlignment.Center,
             Wrap = true,
             VAlign = Enum.TextYAlignment.Top
@@ -1665,47 +1786,40 @@ local function buildUI(ctx)
 
         text({
             Parent = Shop,
-            Pos = UDim2.fromOffset(PAD, 206),
-            Box = UDim2.fromOffset(HeroW, 36),
+            Pos = UDim2.fromOffset(11, 158),
+            Box = UDim2.fromOffset(HW, 34),
             Text = CFG.Shop.Subtitle,
-            Color = Theme.InactiveText,
+            Color = Theme.Info,
+            Font = BodyFont,
             Align = Enum.TextXAlignment.Center,
             Wrap = true,
             VAlign = Enum.TextYAlignment.Top
         })
 
-        frame({
-            Parent = Shop,
-            Pos = UDim2.fromOffset(PAD, 250),
-            Size = UDim2.fromOffset(HeroW, 1),
-            Color = Theme.Outline,
-            Transparency = 0.6
-        })
+        separator(Shop, 11, 199, HW)
 
         icon({
             Parent = Shop,
-            Pos = UDim2.fromOffset(PAD, 266),
+            Pos = UDim2.fromOffset(11, 209),
             Size = UDim2.fromOffset(14, 14),
             Icon = ICON.Store,
-            Color = Theme.InactiveText
+            Color = Theme.Inactive
         })
 
         text({
             Parent = Shop,
-            Pos = UDim2.fromOffset(PAD + 22, 264),
-            Box = UDim2.fromOffset(HeroW - 22, 18),
+            Pos = UDim2.fromOffset(31, 207),
+            Box = UDim2.fromOffset(HW - 20, 18),
             Text = CFG.Shop.Store,
-            Color = Theme.InactiveText,
+            Color = Theme.Inactive,
             Truncate = true
         })
 
         local Buy = makeButton({
             Parent = Shop,
-            Pos = UDim2.fromOffset(PAD, PH - PAD - 48),
-            Size = UDim2.fromOffset(HeroW, 48),
+            Pos = UDim2.fromOffset(11, BODY_H - 11 - 30),
+            Size = UDim2.fromOffset(HW, 30),
             Text = CFG.Shop.ButtonText,
-            Icon = ICON.Cart,
-            IconX = math.floor(HeroW / 2) - 24,
             Accent = true
         })
 
@@ -1752,7 +1866,7 @@ local function buildUI(ctx)
         unhook()
 
         tween(Shade, { BackgroundTransparency = 1 }, 0.25, Enum.EasingStyle.Quad):Play()
-        fadeTree(Card, false, 0.25)
+        fadeTree(Holder, false, 0.25)
         task.wait(0.27)
 
         pcall(function()
@@ -1852,9 +1966,24 @@ local function buildUI(ctx)
         end
     end)
 
-    fadeTree(Card, true, 0.3)
+    Discord.MouseButton1Click:Connect(function()
+        local link = tostring(CFG.Discord.Link)
+
+        DiscordLabel.TextColor3 = Theme.Accent
+        tween(DiscordLabel, { TextColor3 = IsMobile and Theme.Text or Theme.Title }):Play()
+
+        if clipboard and pcall(clipboard, link) then
+            UI.say(CFG.Discord.Copied, "good", ICON.Check)
+        else
+            UI.say("Paste this link into your browser: " .. link, nil, ICON.Help)
+        end
+    end)
+
+    fadeTree(Holder, true, 0.3)
+    shown = true
     tween(Shade, { BackgroundTransparency = 0.55 }, 0.3):Play()
-    tween(CardScale, { Scale = fit }, 0.34):Play()
+    tween(HolderScale, { Scale = fit }, 0.34):Play()
+    refitOnResize(Screen, HolderScale, W, H + (DISCORD_H + DISCORD_GAP) * 2)
 
     return UI
 end
